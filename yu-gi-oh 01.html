@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>游戏王决斗者类型测试</title>
+  <style>
+    /* 基础样式 */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Arial", sans-serif;
+    }
+
+    body {
+      /* 去掉黑色背景和渐变，直接显示页面内容 */
+      background: transparent;
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+
+    /* 标题样式 */
+    .title {
+      color: #ff0000;
+      text-shadow: 0 0 10px #ff6666, 0 0 20px #ff0000;
+      font-size: 2.5rem;
+      margin-bottom: 30px;
+      font-family: "Impact", sans-serif;
+      letter-spacing: 2px;
+    }
+
+    /* 决斗盘背景（Duel Links背景图，现在完全显示） */
+    .duel-disk {
+      width: 500px;
+      height: 500px;
+      background: url("yu-gi-oh duel links.jpg") center/cover no-repeat;
+      border-radius: 50%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 30px rgba(255, 0, 0, 0.3),
+                  inset 0 0 20px rgba(255, 0, 0, 0.2);
+      margin-bottom: 40px;
+    }
+
+    /* 转盘容器 */
+    .wheel-container {
+      position: relative;
+      width: 400px;
+      height: 400px;
+    }
+
+    /* 转盘样式 */
+    .wheel {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      position: relative;
+      overflow: hidden;
+      transition: transform 5s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+      transform-origin: center;
+      border: 8px solid #333;
+      box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.5);
+    }
+
+    /* 转盘中心Logo（5D's Logo） */
+    .wheel-logo {
+      position: absolute;
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background-color: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 4px solid #ff0000;
+      z-index: 5;
+    }
+
+    .wheel-logo img {
+      width: 70%;
+      height: 70%;
+      object-fit: contain;
+    }
+
+    /* 转盘扇区 */
+    .segment {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      clip-path: polygon(50% 50%, 50% 0%, 100% 0%, 100% 100%, 50% 100%);
+      transform-origin: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      transform: rotate(calc(var(--i) * 60deg));
+      font-weight: bold;
+      font-size: 1.2rem;
+      text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+    }
+
+    /* 扇区颜色 */
+    .segment:nth-child(2) { background-color: #ff3333; } /* 力量型 */
+    .segment:nth-child(3) { background-color: #3333ff; } /* 战术型 */
+    .segment:nth-child(4) { background-color: #33cc33; } /* 运气型 */
+    .segment:nth-child(5) { background-color: #ffcc00; } /* 信仰型 */
+    .segment:nth-child(6) { background-color: #cc66ff; } /* 技术型 */
+    .segment:nth-child(7) { background-color: #ff6600; } /* 娱乐型 */
+
+    /* 指针样式 */
+    .pointer {
+      position: absolute;
+      top: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 15px solid transparent;
+      border-right: 15px solid transparent;
+      border-top: 30px solid #ff0000;
+      z-index: 10;
+      filter: drop-shadow(0 0 5px rgba(255, 0, 0, 0.8));
+    }
+
+    /* 按钮样式 */
+    .btn {
+      background-color: #cc0000;
+      color: white;
+      border: none;
+      padding: 12px 30px;
+      font-size: 1.2rem;
+      border-radius: 30px;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: 0 4px 0 #880000, 0 0 15px rgba(255, 0, 0, 0.5);
+    }
+
+    .btn:hover {
+      background-color: #ff3333;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 #880000, 0 0 20px rgba(255, 0, 0, 0.7);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+      box-shadow: 0 2px 0 #880000, 0 0 10px rgba(255, 0, 0, 0.5);
+    }
+
+    /* 弹窗样式（卡牌背景图） */
+    .modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      /* 弹窗背景透明度调整，避免完全遮挡背景图 */
+      background-color: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .modal-content {
+      background: url("yu-gi-oh Card-normal.png") center/cover no-repeat, #222;
+      background-blend-mode: overlay;
+      border: 5px solid #ff0000;
+      border-radius: 15px;
+      padding: 30px;
+      text-align: center;
+      width: 80%;
+      max-width: 400px;
+      box-shadow: 0 0 30px rgba(255, 0, 0, 0.5);
+    }
+
+    .modal-content h2 {
+      color: #ff0000;
+      margin-bottom: 20px;
+      font-size: 1.8rem;
+    }
+
+    .modal-content p {
+      font-size: 2rem;
+      margin: 20px 0;
+      color: #fff;
+      font-weight: bold;
+    }
+
+    /* 响应式调整 */
+    @media (max-width: 600px) {
+      .duel-disk {
+        width: 300px;
+        height: 300px;
+      }
+      .wheel-container {
+        width: 240px;
+        height: 240px;
+      }
+      .wheel-logo {
+        width: 60px;
+        height: 60px;
+      }
+      .segment {
+        font-size: 0.9rem;
+      }
+      .title {
+        font-size: 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 页面容器 -->
+  <div class="container">
+    <!-- 游戏王标题 -->
+    <h1 class="title">游戏王决斗者测试</h1>
+
+    <!-- 决斗盘背景（现在完整显示Duel Links图片） -->
+    <div class="duel-disk">
+      <!-- 转盘容器 -->
+      <div class="wheel-container">
+        <!-- 转盘 -->
+        <div id="wheel" class="wheel">
+          <!-- 转盘中心5D's Logo -->
+          <div class="wheel-logo">
+            <img src="yu-gi-oh logo.png" alt="游戏王5D's Logo">
+          </div>
+          <!-- 6个决斗者类型扇区 -->
+          <div class="segment" style="--i:0">力量型</div>
+          <div class="segment" style="--i:1">战术型</div>
+          <div class="segment" style="--i:2">运气型</div>
+          <div class="segment" style="--i:3">信仰型</div>
+          <div class="segment" style="--i:4">技术型</div>
+          <div class="segment" style="--i:5">娱乐型</div>
+        </div>
+        <!-- 转盘指针 -->
+        <div class="pointer"></div>
+      </div>
+    </div>
+
+    <!-- 控制按钮 -->
+    <button id="spinBtn" class="btn">启动转盘</button>
+  </div>
+
+  <!-- 结果弹窗 (卡牌背景图) -->
+  <div id="resultModal" class="modal">
+    <div class="modal-content">
+      <h2>你的决斗者类型是</h2>
+      <p id="resultText"></p>
+      <button id="closeBtn" class="btn">再来一次</button>
+    </div>
+  </div>
+
+  <script>
+    // 获取DOM元素
+    const wheel = document.getElementById('wheel');
+    const spinBtn = document.getElementById('spinBtn');
+    const resultModal = document.getElementById('resultModal');
+    const resultText = document.getElementById('resultText');
+    const closeBtn = document.getElementById('closeBtn');
+
+    // 决斗者类型对应的描述（游戏王风格）
+    const duelistTypes = [
+      "力量型：像「青眼白龙」一样以绝对攻击力碾压对手，信奉 brute force 才是王道！",
+      "战术型：如同「黑魔导」的使用者，擅长连锁组合与陷阱布局，每一步都在计算之中！",
+      "运气型：继承「光之金字塔」的欧皇血统，关键时刻总能抽到神卡，卡组会指引你！",
+      "信仰型：像「游戏」守护千年积木一样，坚守卡组理念，即使劣势也绝不放弃灵魂决斗！",
+      "技术型：如同「海马濑人」般精通规则漏洞，XYZ/同调召唤行云流水，操作即是艺术！",
+      "娱乐型：继承「游城十代」的快乐决斗精神，输赢不重要，享受与卡组伙伴的每一刻！"
+    ];
+
+    // 转盘状态（是否正在旋转）
+    let isSpinning = false;
+
+    // 点击启动按钮
+    spinBtn.addEventListener('click', () => {
+      if (isSpinning) return;
+
+      isSpinning = true;
+      spinBtn.textContent = "旋转中...";
+      spinBtn.disabled = true;
+
+      // 随机旋转角度（3-6圈 + 随机角度）
+      const randomDegrees = 1080 + Math.floor(Math.random() * 1080) + Math.floor(Math.random() * 360);
+      
+      // 应用旋转
+      wheel.style.transform = `rotate(${randomDegrees}deg)`;
+
+      // 旋转结束后计算结果
+      setTimeout(() => {
+        const normalizedDegrees = randomDegrees % 360;
+        const segmentIndex = Math.floor((360 - normalizedDegrees) / 60) % 6;
+
+        // 显示结果弹窗
+        resultText.textContent = duelistTypes[segmentIndex];
+        resultModal.style.display = 'flex';
+
+        // 重置按钮状态
+        isSpinning = false;
+        spinBtn.textContent = "启动转盘";
+        spinBtn.disabled = false;
+      }, 5000);
+    });
+
+    // 关闭弹窗按钮
+    closeBtn.addEventListener('click', () => {
+      resultModal.style.display = 'none';
+    });
+
+    // 点击弹窗外部关闭
+    resultModal.addEventListener('click', (e) => {
+      if (e.target === resultModal) {
+        resultModal.style.display = 'none';
+      }
+    });
+  </script>
+</body>
+</html>
